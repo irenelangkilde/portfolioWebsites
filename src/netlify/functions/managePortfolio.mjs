@@ -9,6 +9,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { getNamedBlobStore, explainBlobStoreError } from "./blobStore.mjs";
 import { buildPublishUrl } from "./publishUrl.mjs";
+import { domainVariants, addNetlifyDomainAliases, saveDomainMappings, deleteDomainMappings } from "./customDomains.mjs";
 
 const PUBLISHED_SITES_STORE = "published-sites";
 
@@ -35,31 +36,6 @@ function sanitizeSlug(value) {
 function sanitizeDomain(value) {
   return String(value || "").toLowerCase().trim()
     .replace(/^https?:\/\//, "").replace(/\/.*$/, "").trim();
-}
-
-async function addNetlifyDomainAlias(domain) {
-  const siteId = process.env.NETLIFY_SITE_ID;
-  const token  = process.env.NETLIFY_AUTH_TOKEN;
-  if (!siteId || !token) return { ok: false, error: "NETLIFY_SITE_ID or NETLIFY_AUTH_TOKEN not configured." };
-
-  const listRes = await fetch(`https://api.netlify.com/api/v1/sites/${siteId}`, {
-    headers: { authorization: `Bearer ${token}` }
-  });
-  if (!listRes.ok) return { ok: false, error: `Netlify API error: ${listRes.status}` };
-  const site = await listRes.json();
-  const existing = site.domain_aliases || [];
-  if (existing.includes(domain)) return { ok: true, alreadyRegistered: true };
-
-  const patchRes = await fetch(`https://api.netlify.com/api/v1/sites/${siteId}`, {
-    method: "PATCH",
-    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify({ domain_aliases: [...existing, domain] })
-  });
-  if (!patchRes.ok) {
-    const text = await patchRes.text();
-    return { ok: false, error: `Netlify API error: ${patchRes.status} — ${text.slice(0, 200)}` };
-  }
-  return { ok: true, alreadyRegistered: false };
 }
 
 export async function handler(event) {
@@ -182,15 +158,11 @@ export async function handler(event) {
       targetSlug = ts;
     }
 
-    const netlifyResult = await addNetlifyDomainAlias(domain);
+    const netlifyResult = await addNetlifyDomainAliases(domainVariants(domain));
     if (!netlifyResult.ok) return json(502, { error: netlifyResult.error });
 
     try {
-      await store.set(`domain/${domain}`, JSON.stringify({
-        slug: targetSlug,
-        user_id: user.id,
-        registered_at: new Date().toISOString()
-      }));
+      await saveDomainMappings(store, domain, { slug: targetSlug, userId: user.id });
     } catch (err) {
       return json(500, { error: `Domain registered with Netlify but mapping save failed: ${explainBlobStoreError(err)}` });
     }
@@ -244,18 +216,22 @@ export async function handler(event) {
     }
 
     // Verify the domain mapping belongs to this user before deleting
+    let mapped;
     try {
       const raw = await store.get(`domain/${domain}`);
       if (!raw) return json(404, { error: `Domain "${domain}" not found.` });
-      const m = JSON.parse(raw);
-      if (m.user_id !== user.id) return json(403, { error: "That domain does not belong to your account." });
+      mapped = JSON.parse(raw);
+      if (mapped.user_id !== user.id) return json(403, { error: "That domain does not belong to your account." });
     } catch (err) { return json(500, { error: explainBlobStoreError(err) }); }
 
+    // Removes the www/apex counterpart too when it is this user's and serves the same
+    // portfolio, so deleting one half does not leave the other serving.
+    let deleted;
     try {
-      await store.delete(`domain/${domain}`);
+      deleted = await deleteDomainMappings(store, domain, { userId: user.id, slug: mapped.slug });
     } catch (err) { return json(500, { error: `Delete failed: ${explainBlobStoreError(err)}` }); }
 
-    return json(200, { ok: true, deleted: domain });
+    return json(200, { ok: true, deleted: domain, deletedAll: deleted });
   }
 
   return json(400, { error: `Unknown action "${action}".` });

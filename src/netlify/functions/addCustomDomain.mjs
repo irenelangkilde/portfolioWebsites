@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { getNamedBlobStore, explainBlobStoreError } from "./blobStore.mjs";
+import { domainVariants, addNetlifyDomainAliases, saveDomainMappings } from "./customDomains.mjs";
 
 const PUBLISHED_SITES_STORE = "published-sites";
 
@@ -34,57 +35,6 @@ function sanitizeSlug(value) {
     .replace(/[^a-z0-9-]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 80);
-}
-
-// The hostnames to register for what the customer typed. We tell them to point both the
-// apex and www at us, so both must be Netlify aliases: an unregistered www.<alias> is
-// redirected by Netlify to the site's PRIMARY domain (our app), not to the customer's site.
-// Subdomains other than www (portfolio.janesmith.com) are registered as typed.
-function domainVariants(domain) {
-  if (domain.startsWith("www.")) return [domain, domain.slice(4)];
-  if (domain.split(".").length === 2) return [domain, `www.${domain}`];
-  return [domain];
-}
-
-// Register domain aliases on the Netlify site via the Netlify API.
-// If Netlify also manages the DNS zone for the domain, it will handle
-// SSL provisioning automatically.
-async function addNetlifyDomainAliases(domains) {
-  const siteId = process.env.NETLIFY_SITE_ID;
-  const token  = process.env.NETLIFY_AUTH_TOKEN;
-  if (!siteId || !token) {
-    return { ok: false, error: "NETLIFY_SITE_ID or NETLIFY_AUTH_TOKEN not configured." };
-  }
-
-  // Fetch current aliases so we don't duplicate
-  const listRes = await fetch(`https://api.netlify.com/api/v1/sites/${siteId}`, {
-    headers: { authorization: `Bearer ${token}` }
-  });
-  if (!listRes.ok) {
-    return { ok: false, error: `Netlify API error fetching site: ${listRes.status}` };
-  }
-  const site = await listRes.json();
-  const existing = site.domain_aliases || [];
-  const missing  = domains.filter(d => !existing.includes(d) && d !== site.custom_domain);
-  if (missing.length === 0) {
-    return { ok: true, alreadyRegistered: true };
-  }
-
-  // PATCH site to add the new alias
-  const patchRes = await fetch(`https://api.netlify.com/api/v1/sites/${siteId}`, {
-    method: "PATCH",
-    headers: {
-      authorization: `Bearer ${token}`,
-      "content-type": "application/json"
-    },
-    body: JSON.stringify({ domain_aliases: [...existing, ...missing] })
-  });
-  if (!patchRes.ok) {
-    const text = await patchRes.text();
-    return { ok: false, error: `Netlify API error registering domain: ${patchRes.status} — ${text.slice(0, 200)}` };
-  }
-
-  return { ok: true, alreadyRegistered: false };
 }
 
 export async function handler(event) {
@@ -152,11 +102,7 @@ export async function handler(event) {
 
   // Store domain → slug mapping in blob store so the edge function can look it up
   try {
-    await store.set(`domain/${domain}`, JSON.stringify({
-      slug,
-      user_id: user.id,
-      registered_at: new Date().toISOString()
-    }));
+    await saveDomainMappings(store, domain, { slug, userId: user.id });
   } catch (err) {
     return json(500, { error: `Domain registered with Netlify but mapping save failed: ${explainBlobStoreError(err)}` });
   }
