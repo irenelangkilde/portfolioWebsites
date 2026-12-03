@@ -163,8 +163,10 @@ function sanitizeSlug(value) {
 
 function isStaticPassThroughPath(pathname) {
   return /^\/(?:users|html|assets)\//i.test(pathname)
-    || /^\/(?:editor|overview|subscriptions|index)\.html$/i.test(pathname)
-    || pathname === "/";
+    || /^\/(?:editor|overview|subscriptions)\.html$/i.test(pathname);
+  // "/" and "/index.html" are deliberately NOT here. This is only consulted for a
+  // customer's own domain, and on that domain the root IS their portfolio. Passing it
+  // through served our marketing homepage at e.g. https://janesmith.com/ instead.
 }
 
 export default async function handler(request, context) {
@@ -291,10 +293,15 @@ export default async function handler(request, context) {
     return new Response(`Blob store init failed: ${err?.message}`, { status: 503 });
   }
 
-  // Look up domain → slug mapping
+  // Look up domain → slug mapping.
+  //
+  // Customers are told to point BOTH the apex and www at us, but a mapping may have been
+  // saved under only one of them (whichever they typed). Fall back to the counterpart so
+  // janesmith.com and www.janesmith.com serve the same portfolio.
+  const counterpart = domain.startsWith("www.") ? domain.slice(4) : `www.${domain}`;
   let mapping;
   try {
-    const raw = await store.get(`domain/${domain}`);
+    const raw = (await store.get(`domain/${domain}`)) ?? (await store.get(`domain/${counterpart}`));
     if (!raw) {
       return html404(domain, `No portfolio is registered for <strong>${domain}</strong>.`);
     }

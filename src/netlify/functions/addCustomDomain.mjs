@@ -36,10 +36,20 @@ function sanitizeSlug(value) {
     .slice(0, 80);
 }
 
-// Register a domain alias on the Netlify site via the Netlify API.
+// The hostnames to register for what the customer typed. We tell them to point both the
+// apex and www at us, so both must be Netlify aliases: an unregistered www.<alias> is
+// redirected by Netlify to the site's PRIMARY domain (our app), not to the customer's site.
+// Subdomains other than www (portfolio.janesmith.com) are registered as typed.
+function domainVariants(domain) {
+  if (domain.startsWith("www.")) return [domain, domain.slice(4)];
+  if (domain.split(".").length === 2) return [domain, `www.${domain}`];
+  return [domain];
+}
+
+// Register domain aliases on the Netlify site via the Netlify API.
 // If Netlify also manages the DNS zone for the domain, it will handle
 // SSL provisioning automatically.
-async function addNetlifyDomainAlias(domain) {
+async function addNetlifyDomainAliases(domains) {
   const siteId = process.env.NETLIFY_SITE_ID;
   const token  = process.env.NETLIFY_AUTH_TOKEN;
   if (!siteId || !token) {
@@ -55,7 +65,8 @@ async function addNetlifyDomainAlias(domain) {
   }
   const site = await listRes.json();
   const existing = site.domain_aliases || [];
-  if (existing.includes(domain)) {
+  const missing  = domains.filter(d => !existing.includes(d) && d !== site.custom_domain);
+  if (missing.length === 0) {
     return { ok: true, alreadyRegistered: true };
   }
 
@@ -66,7 +77,7 @@ async function addNetlifyDomainAlias(domain) {
       authorization: `Bearer ${token}`,
       "content-type": "application/json"
     },
-    body: JSON.stringify({ domain_aliases: [...existing, domain] })
+    body: JSON.stringify({ domain_aliases: [...existing, ...missing] })
   });
   if (!patchRes.ok) {
     const text = await patchRes.text();
@@ -134,7 +145,7 @@ export async function handler(event) {
   }
 
   // Register domain alias on Netlify
-  const netlifyResult = await addNetlifyDomainAlias(domain);
+  const netlifyResult = await addNetlifyDomainAliases(domainVariants(domain));
   if (!netlifyResult.ok) {
     return json(502, { error: netlifyResult.error });
   }
