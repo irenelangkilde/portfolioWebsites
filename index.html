@@ -242,6 +242,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       border-color:color-mix(in oklab, var(--primary) 70%, rgba(255,255,255,.14));
     }
     .btn.primary:hover{ background:color-mix(in oklab, var(--primary) 62%, rgba(255,255,255,.08)); }
+    .btn.grey{ background:#5b6170; border-color:#767c8a; }
+    .btn.grey:hover{ background:#686e7d; }
     .btn.accent-btn{
       background:color-mix(in oklab, var(--accent) 18%, rgba(255,255,255,.06));
       border-color:color-mix(in oklab, var(--accent) 45%, rgba(255,255,255,.14));
@@ -307,7 +309,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
          of wrapping on a page nobody is short of vertical space on. */
       .nav-links .btn{ padding:9px 12px; }
       /* The one action worth a full row. It was competing on equal terms with "About". */
-      .nav-links .btn.primary{ width:100%; justify-content:center; margin-top:2px; }
+      .nav-links .btn.primary,
+      .nav-links .btn.grey{ width:100%; justify-content:center; margin-top:2px; }
 
       /* min-width:220px on the text plus a button and a close control does not fit 320px
          of viewport minus padding, so the banner overflowed rather than wrapped. */
@@ -392,7 +395,15 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       display:flex;
       gap:10px;
       justify-content:center;
+      align-items:flex-end;   /* buttons share a baseline; the seal sits above the Start button */
       flex-wrap:wrap;
+    }
+    /* Satisfaction seal centred above the Start button. */
+    .hero-start{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:8px;
     }
     .salary-pill{
       margin-top:28px;
@@ -933,6 +944,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         </div>
       </div>
       <a href="src/overview.html" class="btn primary" data-umami-event="cta-start-form" data-umami-event-location="home-nav">Get started for FREE →</a>
+      <a href="src/editor.html" class="btn grey" data-umami-event="cta-edit-existing" data-umami-event-location="home-nav">Edit Existing Website</a>
     </div>
   </nav>
 
@@ -947,10 +959,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       each website will make a <em>lasting</em> impression. <strong style="color:var(--accent);white-space:nowrap;">Delivered in minutes.</strong>
     </p>
     <div class="hero-ctas">
-      <a href="src/overview.html" class="btn primary lg" data-umami-event="cta-start-form" data-umami-event-location="home-hero">Build your website for FREE →</a>
-      <a href="src/refund_policy.html" class="hg-seal" title="Happiness Guaranteed — no-questions-asked refund policy" data-umami-event="home-hero-refund-policy">
-        <img src="src/satisfaction-guaranteed.png" width="88" height="88" alt="Happiness Guaranteed" style="display:block;"/>
-      </a>
+      <div class="hero-start">
+        <a href="src/refund_policy.html" class="hg-seal" title="Happiness Guaranteed — no-questions-asked refund policy" data-umami-event="home-hero-refund-policy">
+          <img src="src/satisfaction-guaranteed.png" width="88" height="88" alt="Happiness Guaranteed" style="display:block;"/>
+        </a>
+        <a href="src/overview.html" class="btn primary lg" data-umami-event="cta-start-form" data-umami-event-location="home-hero">Build your website for FREE →</a>
+      </div>
+      <a href="src/editor.html" class="btn grey lg" data-umami-event="cta-edit-existing" data-umami-event-location="home-hero">Edit Existing Website</a>
       <a href="#sections" class="btn lg" data-umami-event="home-hero-included">See what's included</a>
     </div>
     <div>
