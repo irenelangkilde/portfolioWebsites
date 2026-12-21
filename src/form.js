@@ -4191,10 +4191,23 @@ input[type="color"].split-color::-moz-color-swatch {
 
         const startTime = Date.now();
         let lastPollData = null;
+        let pollFailures = 0;
         while (Date.now() - startTime < 120000) {
           await new Promise(r => setTimeout(r, 2500));
           if (myRunId !== _jobAdRunId) { clearInterval(jobAdCountdown); jobAdInProgress = false; return; }
-          const pollRes = await fetch(`/.netlify/functions/getPreviewResult?jobId=${encodeURIComponent(jobId)}`);
+          let pollRes;
+          try {
+            pollRes = await fetch(`/.netlify/functions/getPreviewResult?jobId=${encodeURIComponent(jobId)}`);
+            pollFailures = 0;
+          } catch {
+            // Network blip (wifi drop, sleep/wake, edge hiccup). The background
+            // job keeps running server-side, so skip this poll rather than
+            // failing the whole run on one lost request.
+            if (++pollFailures >= 5) {
+              throw new Error("Lost connection while waiting for results.");
+            }
+            continue;
+          }
           const parsed = await readJsonResponseSafely(pollRes);
           lastPollData = parsed.data ?? {
             status: pollRes.ok ? "pending" : "error",
@@ -4378,6 +4391,7 @@ input[type="color"].split-color::-moz-color-swatch {
         // abandoned was still running.
         const maxWaitMs = BRAID_MAX_WAIT_MS;
         const startTime = Date.now();
+        let pollFailures = 0;
         while (Date.now() - startTime < maxWaitMs) {
           await new Promise(r => setTimeout(r, 4000));
           if (myRunId !== _braidRunId) {
@@ -4386,7 +4400,19 @@ input[type="color"].split-color::-moz-color-swatch {
             setHeaderStatus("braidStatus", "⚠ Generation was interrupted by a newer request. Please try again.", "rgba(251,171,156,.9)");
             return;
           }
-          const pollRes = await fetch(`/.netlify/functions/getPreviewResult?jobId=${jobId}`);
+          let pollRes;
+          try {
+            pollRes = await fetch(`/.netlify/functions/getPreviewResult?jobId=${jobId}`);
+            pollFailures = 0;
+          } catch {
+            // Network blip (wifi drop, sleep/wake, edge hiccup). The background
+            // job keeps running server-side, so skip this poll rather than
+            // failing the whole run on one lost request.
+            if (++pollFailures >= 5) {
+              throw new Error("Lost connection while waiting for results.");
+            }
+            continue;
+          }
           const parsed  = await readJsonResponseSafely(pollRes);
           const data    = parsed.data ?? { poll_status: pollRes.status, raw_body: parsed.text };
           try {
@@ -4549,6 +4575,7 @@ input[type="color"].split-color::-moz-color-swatch {
 
         const maxWaitMs = 120000;
         const startTime = Date.now();
+        let pollFailures = 0;
         while (Date.now() - startTime < maxWaitMs) {
           await new Promise(r => setTimeout(r, 3000));
           if (myRunId !== _slotFillRunId) {
@@ -4558,7 +4585,19 @@ input[type="color"].split-color::-moz-color-swatch {
             setHeaderStatus("braidStatus", "⚠ Generation was interrupted by a newer request. Please try again.", "rgba(251,171,156,.9)");
             return;
           }
-          const pollRes = await fetch(`/.netlify/functions/getPreviewResult?jobId=${jobId}`);
+          let pollRes;
+          try {
+            pollRes = await fetch(`/.netlify/functions/getPreviewResult?jobId=${jobId}`);
+            pollFailures = 0;
+          } catch {
+            // Network blip (wifi drop, sleep/wake, edge hiccup). The background
+            // job keeps running server-side, so skip this poll rather than
+            // failing the whole run on one lost request.
+            if (++pollFailures >= 5) {
+              throw new Error("Lost connection while waiting for results.");
+            }
+            continue;
+          }
           const parsed  = await readJsonResponseSafely(pollRes);
           const data    = parsed.data ?? { poll_status: pollRes.status, raw_body: parsed.text };
           try {
@@ -4705,6 +4744,7 @@ input[type="color"].split-color::-moz-color-swatch {
 
         const maxWaitMs = mastheadImageTimeoutSec * 1000;
         const startTime = Date.now();
+        let pollFailures = 0;
         while (Date.now() - startTime < maxWaitMs) {
           await new Promise(r => setTimeout(r, 2500));
           if (myRunId !== _mastheadImageRunId) {
@@ -4712,7 +4752,19 @@ input[type="color"].split-color::-moz-color-swatch {
             mastheadImageInProgress = false;
             return;
           }
-          const pollRes = await fetch(`/.netlify/functions/getPreviewResult?jobId=${jobId}`);
+          let pollRes;
+          try {
+            pollRes = await fetch(`/.netlify/functions/getPreviewResult?jobId=${jobId}`);
+            pollFailures = 0;
+          } catch {
+            // Network blip (wifi drop, sleep/wake, edge hiccup). The background
+            // job keeps running server-side, so skip this poll rather than
+            // failing the whole run on one lost request.
+            if (++pollFailures >= 5) {
+              throw new Error("Lost connection while waiting for results.");
+            }
+            continue;
+          }
           const parsed = await readJsonResponseSafely(pollRes);
           const data = parsed.data ?? { poll_status: pollRes.status, raw_body: parsed.text };
           if (data.status === "done") {
@@ -4838,6 +4890,7 @@ input[type="color"].split-color::-moz-color-swatch {
         }
 
         const startTime = Date.now();
+        let pollFailures = 0;
         while (Date.now() - startTime < 300000) {
           await new Promise(r => setTimeout(r, 3000));
           if (myRunId !== _bridgeRunId) {
@@ -4846,7 +4899,19 @@ input[type="color"].split-color::-moz-color-swatch {
             setHeaderStatus("bridgeStatus", "⚠ Design planning was interrupted by a newer request. Please try again.", "rgba(251,171,156,.9)");
             return;
           }
-          const pollRes = await fetch(`/.netlify/functions/getPreviewResult?jobId=${encodeURIComponent(jobId)}`);
+          let pollRes;
+          try {
+            pollRes = await fetch(`/.netlify/functions/getPreviewResult?jobId=${encodeURIComponent(jobId)}`);
+            pollFailures = 0;
+          } catch {
+            // Network blip (wifi drop, sleep/wake, edge hiccup). The background
+            // job keeps running server-side, so skip this poll rather than
+            // failing the whole run on one lost request.
+            if (++pollFailures >= 5) {
+              throw new Error("Lost connection while waiting for results.");
+            }
+            continue;
+          }
           const parsed = await readJsonResponseSafely(pollRes);
           const data = parsed.data ?? { poll_status: pollRes.status, raw_body: parsed.text };
           if (data.status === "done") { bridgeResult = data; break; }
@@ -5160,6 +5225,7 @@ input[type="color"].split-color::-moz-color-swatch {
         // partials every ~1 s, so many polls will see the same HTML).
         let lastPartialHtmlPushed = "";
         let editorOpenedForStreaming = false;
+        let pollFailures = 0;
         while (Date.now() - startTime < maxWaitMs) {
           await new Promise(r => setTimeout(r, pollIntervalMs));
           if (myRunId !== _generationRunId) {
@@ -5168,7 +5234,19 @@ input[type="color"].split-color::-moz-color-swatch {
             return;
           }
           const remaining = Math.max(0, Math.round((maxWaitMs - (Date.now() - startTime)) / 1000));
-          const pollRes = await fetch(`/.netlify/functions/getPreviewResult?jobId=${jobId}`);
+          let pollRes;
+          try {
+            pollRes = await fetch(`/.netlify/functions/getPreviewResult?jobId=${jobId}`);
+            pollFailures = 0;
+          } catch {
+            // Network blip (wifi drop, sleep/wake, edge hiccup). The background
+            // job keeps running server-side, so skip this poll rather than
+            // failing the whole run on one lost request.
+            if (++pollFailures >= 5) {
+              throw new Error("Lost connection while waiting for results.");
+            }
+            continue;
+          }
           const parsed = await readJsonResponseSafely(pollRes);
           const data = parsed.data ?? { poll_status: pollRes.status, raw_body: parsed.text };
           // As soon as the backend publishes the derived palette (before HTML
