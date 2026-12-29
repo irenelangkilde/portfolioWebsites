@@ -424,8 +424,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       position: relative; z-index: 2;
       display: flex; align-items: center; justify-content: center;
       min-height: 44px; padding: 10px 0; border-radius: 8px; cursor: pointer;
-      background: transparent; color: rgba(234,240,255,.78);
-      border: 1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.06); color: #fff;
+      border: 1px solid rgba(255,255,255,.22);
       font: inherit; font-size: 12px; font-weight: 800; letter-spacing: .01em;
       transition: background .15s, color .15s, border-color .15s, border-radius .15s;
       white-space: nowrap;
@@ -5889,7 +5889,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 	        openPalettePanel();
 	      }
 	    });
-	    btnPaletteRegenerate?.addEventListener("click", openPaletteRegenerateModal);
+	    // Left-rail "AI colors" is "Coming soon" for now — see LEFT_RAIL_COMING_SOON. To re-enable:
+	    // btnPaletteRegenerate?.addEventListener("click", openPaletteRegenerateModal);
 	    pspCloseBtn?.addEventListener("click", closePalettePanel);
 	    pspAddSlot?.addEventListener("click", () => {
 	      setPaletteRequestMode("swatches");
@@ -8967,9 +8968,37 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       }
     }
 
-    document.getElementById("btnNewResume")?.addEventListener("click", openNewResumeModal);
-    document.getElementById("btnNewJob")?.addEventListener("click", () => requestIntakeRevision("job"));
-    document.getElementById("btnNewDesign")?.addEventListener("click", () => requestIntakeRevision("design"));
+    // Left-rail buttons answer "Coming soon" for now and record the click. To re-enable
+    // one, remove it from this map and restore its listener:
+    // document.getElementById("btnNewResume")?.addEventListener("click", openNewResumeModal);
+    // document.getElementById("btnNewJob")?.addEventListener("click", () => requestIntakeRevision("job"));
+    // document.getElementById("btnNewDesign")?.addEventListener("click", () => requestIntakeRevision("design"));
+    // (btnPaletteRegenerate's listener is next to the other palette listeners above.)
+    const LEFT_RAIL_COMING_SOON = {
+      btnNewResume: "new-resume",
+      btnNewJob: "new-job",
+      btnNewDesign: "new-design",
+      btnPaletteRegenerate: "ai-colors",
+    };
+    Object.entries(LEFT_RAIL_COMING_SOON).forEach(([id, name]) => {
+      const btn = document.getElementById(id);
+      const label = btn?.querySelector(".lr-label");
+      if (!label) return;
+      const labelText = label.textContent;
+      const ariaLabel = btn.getAttribute("aria-label");
+      let resetTimer;
+      btn.addEventListener("click", () => {
+        label.textContent = "Coming soon";
+        btn.setAttribute("aria-label", `${ariaLabel}: coming soon`);
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+          label.textContent = labelText;
+          btn.setAttribute("aria-label", ariaLabel);
+        }, 4000);
+        try { window.umami?.track?.("editor-left-rail-coming-soon", { button: name }); } catch {}
+        try { window.gtag?.("event", "editor_left_rail_coming_soon", { button: name }); } catch {}
+      });
+    });
 
     // ── Live update from form window ───────────────────────────────────────────
     window.addEventListener("message", e => {

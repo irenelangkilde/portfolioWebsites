@@ -1528,13 +1528,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           </datalist>
         </div>
 
-        <!-- Disabled for now: greyed out and marked "Coming soon". To re-enable, drop the
-             disabled attribute, the opacity/cursor overrides and the badge. -->
-        <label style="display:flex; gap:10px; align-items:flex-start; cursor:not-allowed; opacity:.45; font-weight:400; padding:8px 10px; border-radius:10px; border:1px solid rgba(255,255,255,.1); background:rgba(0,0,0,.15);">
-          <input type="radio" name="templateSource" id="tplFile" value="file" disabled style="margin-top:3px; flex-shrink:0; accent-color:var(--primary);" />
+        <!-- Not available yet: looks normal, but setupTplFileComingSoon() (below) cancels
+             the click, shows "Coming soon" and records the event. To enable the option,
+             delete that function and the #tplFileComingSoon span. -->
+        <label id="tplFileLabel" style="display:flex; gap:10px; align-items:flex-start; cursor:pointer; font-weight:400; padding:8px 10px; border-radius:10px; border:1px solid rgba(255,255,255,.1); background:rgba(0,0,0,.15);">
+          <input type="radio" name="templateSource" id="tplFile" value="file" style="margin-top:3px; flex-shrink:0; accent-color:var(--primary);" />
           <div>
             <strong style="font-size:13px;">Upload a screenshot or HTML file</strong>
-            <span style="margin-left:6px; padding:1px 7px; border-radius:999px; border:1px solid rgba(255,255,255,.3); font-size:11px; font-weight:700;">Coming soon</span>
+            <span id="tplFileComingSoon" role="status" style="margin-left:6px; font-size:13px; font-weight:700; color:rgba(251,171,156,.95);"></span>
             <p class="hint" style="margin:2px 0 0; font-weight:400;">Upload a screenshot or HTML of a site to use as template.</p>
           </div>
         </label>
@@ -2655,6 +2656,27 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   }
 
   document.addEventListener("DOMContentLoaded", setupCreditBadges);
+
+  // "Upload a screenshot or HTML file" is not available yet. Cancelling the click
+  // leaves the previously selected radio checked and fires no change event, so
+  // form.js never sees source === "file". Tracked by hand rather than with
+  // data-umami-event because Umami ignores that attribute when the click lands on
+  // a child of a non-link, non-button element.
+  function setupTplFileComingSoon() {
+    const label = document.getElementById("tplFileLabel");
+    const msg   = document.getElementById("tplFileComingSoon");
+    if (!label || !msg) return;
+    let hideTimer;
+    label.addEventListener("click", (e) => {
+      e.preventDefault();
+      msg.textContent = "Coming soon";
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => { msg.textContent = ""; }, 4000);
+      try { window.umami?.track?.("template-upload-coming-soon"); } catch {}
+      try { window.gtag?.("event", "template_upload_coming_soon"); } catch {}
+    });
+  }
+  document.addEventListener("DOMContentLoaded", setupTplFileComingSoon);
 
 </script>
 <script src="/src/annbot-widget.js" defer></script>
