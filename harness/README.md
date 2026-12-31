@@ -161,13 +161,16 @@ thing. Useful in watch mode, where you want a loud signal rather than a diff.
   "status": "done",
   "minSiteHtmlLength": 20000,
   "siteHtmlMustInclude": ["</html>", "data-field"],
-  "siteHtmlMustNotInclude": ["{{", "undefined"],
+  "siteHtmlMustNotInclude": ["undefined", "[object Object]"],
   "resultMustHave": ["site_html", "token_report"]
 }
 ```
 
 `status` defaults to `done`. Failures are printed and written to `assertion-failures.txt`; the
 artifacts are still kept so you can see what went wrong.
+
+Unreplaced mustache placeholders are worth asserting against too, but don't write the opening
+delimiter literally in this file — see [A note on braces](#a-note-on-braces).
 
 ## Multi-step fixtures
 
@@ -221,3 +224,15 @@ Pass them through npm with `--`, for example
   timeout is 15 minutes; raise it with `--timeout-ms` if a very long page is being generated.
 - **A missing API key** — the function reports it in `result.json` rather than throwing. Check
   that file first when a run finishes suspiciously fast.
+
+## A note on braces
+
+GitHub Pages builds this repository as a Jekyll site, and its `jekyll-optional-front-matter`
+plugin treats every markdown file without front matter as a page. Liquid runs before
+markdown, so a code fence does not protect its contents: an unclosed mustache opening
+delimiter anywhere in this file fails the Pages build with a Liquid syntax error, even inside
+a JSON example. Prompt files that contain mustache sections produce warnings for the same
+reason.
+
+So: describe placeholder syntax in words here rather than writing the delimiters, unless
+Jekyll processing of this repository is disabled.
